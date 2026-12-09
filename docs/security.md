@@ -22,6 +22,7 @@
 - 启动时对占位或过短（< 24 字符）token、Bridge/Mgmt 共用 token、非回环绑定、配置文件 group/other 可读输出 stderr 告警（不打印密钥值、不阻止启动）
 - Companion 生成的 `host.toml` 从创建起即为 0600，`config/`、`data/` 目录为 0700
 - Management `DELETE` 先校验会话存在与项目归属，再关闭运行中会话
+- Mock Host 默认只绑定 `127.0.0.1`；只有需要可信局域网/模拟器外部访问时才显式设置 `HUAN_BRIDGE_HOST=0.0.0.0`，这会同时暴露 Bridge 与 Management，必须使用独立随机 token 且不得用于公网
 - Mock Host 日志对 `token=` 与 `Bearer` 值脱敏
 
 

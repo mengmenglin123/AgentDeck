@@ -76,7 +76,7 @@ HUAN_BRIDGE_TOKEN=dev-bridge-token-change-me HUAN_MGMT_TOKEN=dev-mgmt-token-chan
 python3 server/mock-host/mock_host.py
 ```
 
-在 App 里添加 Host，填电脑的局域网 IP、两个端口和 token（模拟器里填 `10.0.2.2`）。
+默认只绑定本机回环地址；Android 模拟器可用 `10.0.2.2` 连接。若要从可信局域网设备测试，需显式设置 `HUAN_BRIDGE_HOST=0.0.0.0`，同时提供两个不同、各至少 24 字符的专用测试 token（不得使用演示默认值）；这会让 Bridge 和 Management 一并监听所有接口，务必仅在隔离可信网络测试，绝不可暴露到公网。
 
 **3. 连接真实服务器**：在 App 里用「SSH 一键安装」，或手动运行 `server/production_host.py`，然后 `production_host.py pair` 生成配对二维码扫码即可。详见 [连接真实 Host](docs/guides/connect-real-host.md)。
 

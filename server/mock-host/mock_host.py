@@ -2,7 +2,7 @@
 """HuanHermes Mock Host: Bridge WebSocket + Management REST (stdlib only).
 
 Env:
-  HUAN_BRIDGE_HOST (default 0.0.0.0)
+  HUAN_BRIDGE_HOST (default 127.0.0.1; use 0.0.0.0 only on a trusted test LAN)
   HUAN_BRIDGE_PORT (default 9810)
   HUAN_MGMT_PORT   (default 9820)
   HUAN_BRIDGE_TOKEN
@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import fcntl
 import os
@@ -44,7 +45,7 @@ _CONN_CAPS: "weakref.WeakKeyDictionary[socket.socket, tuple]" = weakref.WeakKeyD
 _JOURNAL_SKIP = {"resume_ack", "resync_required", "session_status", "register_ack", "pong"}
 
 
-BRIDGE_HOST = os.environ.get("HUAN_BRIDGE_HOST", "0.0.0.0")
+BRIDGE_HOST = os.environ.get("HUAN_BRIDGE_HOST", "127.0.0.1")
 BRIDGE_PORT = int(os.environ.get("HUAN_BRIDGE_PORT", "9810"))
 MGMT_PORT = int(os.environ.get("HUAN_MGMT_PORT", "9820"))
 BRIDGE_TOKEN = os.environ.get("HUAN_BRIDGE_TOKEN", "dev-bridge-token-change-me")
@@ -5809,7 +5810,28 @@ def mgmt_server() -> None:
     httpd.serve_forever()
 
 
+def validate_bind_security(host: str, bridge_token: str, mgmt_token: str) -> None:
+    """Require explicit, distinct non-demo tokens on non-loopback listeners."""
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host.lower() == "localhost"
+    if loopback:
+        return
+    placeholders = {"dev-bridge-token-change-me", "dev-mgmt-token-change-me"}
+    bridge = bridge_token.encode("utf-8", "surrogatepass")
+    management = mgmt_token.encode("utf-8", "surrogatepass")
+    if (
+        not bridge_token or not mgmt_token
+        or bridge_token in placeholders or mgmt_token in placeholders
+        or len(bridge) < 24 or len(management) < 24
+        or hmac.compare_digest(bridge, management)
+    ):
+        raise ValueError("non-loopback Mock Host requires distinct explicit tokens of at least 24 characters; demo or shared tokens are refused")
+
+
 def main() -> None:
+    validate_bind_security(BRIDGE_HOST, BRIDGE_TOKEN, MGMT_TOKEN)
     activity_push("host.start", "Mock Host started", bridge=BRIDGE_PORT, mgmt=MGMT_PORT)
     host_log("info", "Mock Host started", bridge=BRIDGE_PORT, mgmt=MGMT_PORT)
     host_log("info", "Management HTTP ready")
